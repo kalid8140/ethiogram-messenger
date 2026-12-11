@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "36677505208",
+    "project_id": "ethiogram-messenger-855e9",
+    "storage_bucket": "ethiogram-messenger-855e9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:36677505208:android:da68939108cfe85275e44d",
+        "android_client_info": {
+          "package_name": "com.ethiogram.messenger"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwXbGj0l4PDZPVMYWWTMVPpb6DqZO8t1o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
