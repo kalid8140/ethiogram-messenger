@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 jobs:
-  android-check:
+  android-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - name: Checkout source code
@@ -54,3 +54,18 @@ jobs:
           chmod +x gradlew
           ./gradlew --version
           ./gradlew :TMessagesProj_App:tasks --all
+
+      - name: Build Ethiogram APK
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          ./gradlew :TMessagesProj_App:assembleDebug --stacktrace
+
+      - name: Upload Ethiogram APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ethiogram-Messenger-APK
+          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30
