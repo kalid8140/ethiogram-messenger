@@ -11,6 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
+    env:
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -22,6 +26,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -36,12 +43,18 @@ jobs:
             "cmake;3.22.1"
 
       - name: Check Telegram API secrets
-        env:
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        shell: bash
         run: |
-          test -n "$TELEGRAM_API_ID"
-          test -n "$TELEGRAM_API_HASH"
+          if [[ ! "$TELEGRAM_API_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Telegram API ID is missing or invalid."
+            exit 1
+          fi
+
+          if [[ ! "$TELEGRAM_API_HASH" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::Telegram API HASH is missing or invalid."
+            exit 1
+          fi
+
           echo "Telegram API configuration found."
 
       - name: Check Firebase configuration
@@ -56,11 +69,10 @@ jobs:
           ./gradlew :TMessagesProj_App:tasks --all
 
       - name: Build Ethiogram APK
-        env:
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
-          ./gradlew :TMessagesProj_App:assembleDebug --stacktrace
+          ./gradlew :TMessagesProj_App:assembleDebug \
+            --build-cache \
+            --stacktrace
 
       - name: Upload Ethiogram APK
         uses: actions/upload-artifact@v4
