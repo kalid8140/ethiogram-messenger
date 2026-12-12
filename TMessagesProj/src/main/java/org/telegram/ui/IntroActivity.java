@@ -142,7 +142,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 LocaleController.getString(R.string.Page6Title)
         };
         messages = new String[]{
-                "Connect. Chat. Explore.\nAn unofficial messaging app powered by Telegram API.",
+                LocaleController.getString(R.string.EthiogramSlogan) + "\n" + LocaleController.getString(R.string.EthiogramDisclosure),
                 LocaleController.getString(R.string.Page2Message),
                 LocaleController.getString(R.string.Page3Message),
                 LocaleController.getString(R.string.Page5Message),

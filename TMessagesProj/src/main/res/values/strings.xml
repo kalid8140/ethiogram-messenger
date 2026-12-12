@@ -12175,4 +12175,8 @@
     <string name="AdsInfoCompactLaunchTitle">Easy to Launch</string>
     <string name="AdsInfoCompactLaunchText">Anyone can launch ads — even with minimal budgets.</string>
     <string name="AdsInfoCompactButton">Launch your Ad</string>
+    <string name="EthiogramAbout">About ETHIOGRAM MESSENGER</string>
+    <string name="EthiogramSlogan">Connect. Chat. Explore.</string>
+    <string name="EthiogramDeveloper">Developer: KALID MEDIA</string>
+    <string name="EthiogramDisclosure">An unofficial messaging app powered by Telegram API.</string>
 </resources>
