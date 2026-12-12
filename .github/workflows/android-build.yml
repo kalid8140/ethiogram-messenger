@@ -1,4 +1,4 @@
-name: Ethiogram Messenger Android
+name: Ethiogram Messenger Release
 
 on:
   workflow_dispatch:
@@ -33,8 +33,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle Cache
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -69,20 +71,30 @@ jobs:
           cp google-services.json TMessagesProj_App/google-services.json
           echo "Firebase configuration found."
 
-      - name: Configure signing (optional for debug)
+      - name: Configure private release signing
         env:
           SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          if [ -n "$SIGNING_KEY_BASE64" ]; then
-            test -n "$RELEASE_STORE_PASSWORD" && test -n "$RELEASE_KEY_ALIAS" && test -n "$RELEASE_KEY_PASSWORD" || exit 1
-            printf %s "$SIGNING_KEY_BASE64" | base64 --decode > TMessagesProj/config/release.keystore
-            for key in RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
-              printf "ORG_GRADLE_PROJECT_%s=%s\n" "$key" "${!key}" >> "$GITHUB_ENV"
-            done
-          fi
+          set -euo pipefail
+          umask 077
+
+          test -n "$SIGNING_KEY_BASE64"
+          test -n "$RELEASE_STORE_PASSWORD"
+          test -n "$RELEASE_KEY_ALIAS"
+          test -n "$RELEASE_KEY_PASSWORD"
+
+          printf %s "$SIGNING_KEY_BASE64" | base64 --decode > TMessagesProj/config/release.keystore
+
+          chmod 600 TMessagesProj/config/release.keystore
+
+          for key in RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            printf "ORG_GRADLE_PROJECT_%s=%s\n" "$key" "${!key}" >> "$GITHUB_ENV"
+          done
+
+          echo "Private release signing configured."
 
       - name: Check Gradle
         run: |
@@ -90,16 +102,26 @@ jobs:
           ./gradlew --version
 
 
-      - name: Build Ethiogram APK
+      - name: Build Ethiogram Release APK
         run: |
-          ./gradlew :TMessagesProj_App:assembleAfatDebug \
-            --build-cache \
+          ./gradlew :TMessagesProj_App:assembleAfatRelease \
+            --no-build-cache \
             --stacktrace
+
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(TMessagesProj_App/build/outputs/apk/afat/release/*.apk)
+          test "${#apks[@]}" -gt 0
+          for apk in "${apks[@]}"; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          done
 
       - name: Upload Ethiogram APK
         uses: actions/upload-artifact@v4
         with:
-          name: Ethiogram-Messenger-APK
-          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          name: Ethiogram-Messenger-Release-APK
+          path: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
           if-no-files-found: error
           retention-days: 30
