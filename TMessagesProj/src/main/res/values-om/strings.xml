@@ -76,4 +76,20 @@
     <string name="EthiogramSlogan">Wal qunnami. Mari’adhu. Qoradhu.</string>
     <string name="EthiogramDeveloper">Misoomsaa: KALID MEDIA</string>
     <string name="EthiogramDisclosure">Appii ergaa Telegram API fayyadamu, kan Telegram isa ofiisaa hin taane.</string>
+    <string name="SettingsAccount">Akkaawuntii</string>
+    <string name="SettingsAccountInfo">Lakkoofsa, Maqaa Fayyadamaa, Waa’ee Koo</string>
+    <string name="SettingsChat">Qindaa’ina Marii</string>
+    <string name="SettingsChatInfo">Suuraa Duubbee, Haala Dukkanaa, Sochii</string>
+    <string name="SettingsPrivacySecurity">Iccitii fi Nageenya</string>
+    <string name="SettingsPrivacySecurityInfo">Yeroo Dhumaaf Mul’ate, Meeshaalee, Passkeys</string>
+    <string name="SettingsNotifications">Beeksisawwan</string>
+    <string name="SettingsNotificationsInfo">Sagalee, Bilbiloota, Mallattoolee</string>
+    <string name="SettingsData">Daataa fi Kuusaa</string>
+    <string name="SettingsDataInfo">Qindaa’ina Buufata Miidiyaa</string>
+    <string name="SettingsFoldersInfo">Mariiwwan Galmeedhaan Qindeessi</string>
+    <string name="SettingsDevices">Meeshaalee</string>
+    <string name="SettingsDevicesInfo">Meeshaalee Wal Qunnaman Bulchi</string>
+    <string name="SettingsPowerSavingInfo">Yeroo Baatiriin Xiqqaatu Humna Qusadhu</string>
+    <string name="SettingsLanguage">Afaan</string>
+    <string name="SettingsAccounts">Akkaawuntota</string>
 </resources>

@@ -76,4 +76,20 @@
     <string name="EthiogramSlogan">ይገናኙ። ይወያዩ። ያስሱ።</string>
     <string name="EthiogramDeveloper">አልሚ፦ KALID MEDIA</string>
     <string name="EthiogramDisclosure">Telegram API የሚጠቀም ይፋዊ ያልሆነ የመልዕክት መተግበሪያ።</string>
+    <string name="SettingsAccount">መለያ</string>
+    <string name="SettingsAccountInfo">ቁጥር፣ የተጠቃሚ ስም፣ ስለ እኔ</string>
+    <string name="SettingsChat">የውይይት ቅንብሮች</string>
+    <string name="SettingsChatInfo">የጀርባ ምስል፣ የሌሊት ሁነታ፣ እንቅስቃሴ</string>
+    <string name="SettingsPrivacySecurity">ግላዊነት እና ደህንነት</string>
+    <string name="SettingsPrivacySecurityInfo">መጨረሻ የታየበት፣ መሣሪያዎች፣ Passkeys</string>
+    <string name="SettingsNotifications">ማሳወቂያዎች</string>
+    <string name="SettingsNotificationsInfo">ድምፆች፣ ጥሪዎች፣ ምልክቶች</string>
+    <string name="SettingsData">ዳታ እና ማከማቻ</string>
+    <string name="SettingsDataInfo">የሚዲያ ማውረጃ ቅንብሮች</string>
+    <string name="SettingsFoldersInfo">ውይይቶችን በአቃፊ ያደራጁ</string>
+    <string name="SettingsDevices">መሣሪያዎች</string>
+    <string name="SettingsDevicesInfo">የተገናኙ መሣሪያዎችን ያስተዳድሩ</string>
+    <string name="SettingsPowerSavingInfo">ባትሪ ሲቀንስ የኃይል ፍጆታን ይቀንሱ</string>
+    <string name="SettingsLanguage">ቋንቋ</string>
+    <string name="SettingsAccounts">መለያዎች</string>
 </resources>
