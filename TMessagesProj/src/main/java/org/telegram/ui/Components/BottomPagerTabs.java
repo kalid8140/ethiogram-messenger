@@ -201,7 +201,10 @@ public class BottomPagerTabs extends View {
             tab.clickRect.set(x, 0, x + tabFullWidth, getHeight());
 
             float t = 1f - Math.min(1, Math.abs(progress - i));
-            tab.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6, resourcesProvider), Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), t));
+            tab.setColor(ColorUtils.blendARGB(
+                Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6, resourcesProvider),
+                Theme.getCurrentTheme().isDark() ? 0xFFC4B5FD : 0xFF7C3AED,
+                t));
 
             AndroidUtilities.rectTmp2.set(
                     (int) (tab.clickRect.centerX() - tabWidth / 2f),

@@ -840,7 +840,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
         items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
 
-        if (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION) {
+        items.add(UItem.asShadow(null));
+        items.add(SettingCell.Factory.of(26, 0xFF7C3AED, 0xFF2563EB, R.drawable.settings_features, "About ETHIOGRAM MESSENGER"));
+
+        if (BuildVars.DEBUG_VERSION && (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION)) {
             items.add(UItem.asShadow(null));
             items.add(UItem.asHeader(getString(R.string.SettingsDebug)));
             items.add(SettingCell.Factory.of(20, 0xFF55CA47, 0xFF27B434, 0, getString(R.string.DebugSendLogs)));
@@ -964,6 +967,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 Browser.openUrl(getParentActivity(), LocaleController.getString(R.string.PrivacyPolicyUrl));
                 break;
 
+            case 26: {
+                AlertDialog.Builder about = new AlertDialog.Builder(getParentActivity());
+                about.setTitle("ETHIOGRAM MESSENGER");
+                about.setMessage("Connect. Chat. Explore.\n\nDeveloper: KALID MEDIA\n\n" + getVersionName() + "\n\nAn unofficial messaging app powered by Telegram API.");
+                about.setPositiveButton("OK", null);
+                showDialog(about.create());
+                break;
+            }
             case 20:
                 ProfileActivity.sendLogs(getParentActivity(), false);
                 break;
@@ -1034,7 +1045,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                     break;
             }
-            return formatString(R.string.TelegramVersion, String.format(Locale.US, "v%s (%d)\n%s", pInfo.versionName, code, abi));
+            return String.format("Ethiogram for Android %s", String.format(Locale.US, "v%s (%d)\n%s", pInfo.versionName, code, abi));
         } catch (Exception e) {
             FileLog.e(e);
         }
