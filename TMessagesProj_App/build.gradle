@@ -6,8 +6,8 @@ repositories {
     google()
 }
 
-configurations {
-    compile.exclude module: 'support-v4'
+configurations.configureEach {
+    exclude module: 'support-v4'
 }
 
 configurations.all {
@@ -71,7 +71,7 @@ android {
             debuggable true
             jniDebuggable true
             signingConfig signingConfigs.debug
-            applicationIdSuffix ".beta"
+            // Debug uses the registered Ethiogram Firebase application ID.
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true

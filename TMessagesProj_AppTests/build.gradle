@@ -7,8 +7,8 @@ repositories {
     google()
 }
 
-configurations {
-    compile.exclude module: 'support-v4'
+configurations.configureEach {
+    exclude module: 'support-v4'
 }
 
 configurations.all {

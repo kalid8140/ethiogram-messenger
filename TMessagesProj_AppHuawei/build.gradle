@@ -8,8 +8,8 @@ repositories {
     maven { url 'https://developer.huawei.com/repo/' }
 }
 
-configurations {
-    compile.exclude module: 'support-v4'
+configurations.configureEach {
+    exclude module: 'support-v4'
 }
 
 configurations.all {

@@ -298,7 +298,7 @@ def getProps(String propName) {
     }
 }
 
-apply plugin: 'com.google.gms.google-services'
+
 
 task checkVisibility {
     doFirst {

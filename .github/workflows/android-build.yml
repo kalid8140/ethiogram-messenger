@@ -21,6 +21,12 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Verify required submodules
+        run: |
+          git submodule status --recursive
+          test -f TMessagesProj_Modules/media/build-logic-settings/settings.gradle.kts || test -f TMessagesProj_Modules/media/build-logic-settings/settings.gradle || { echo "::error::Missing media submodule. Restore original Git submodule references before building."; exit 1; }
+          test -d TMessagesProj_Modules/jlatexmath/jlatexmath
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -60,17 +66,33 @@ jobs:
       - name: Check Firebase configuration
         run: |
           test -f google-services.json
+          cp google-services.json TMessagesProj_App/google-services.json
           echo "Firebase configuration found."
+
+      - name: Configure signing (optional for debug)
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEY_BASE64" ]; then
+            test -n "$RELEASE_STORE_PASSWORD" && test -n "$RELEASE_KEY_ALIAS" && test -n "$RELEASE_KEY_PASSWORD" || exit 1
+            printf %s "$SIGNING_KEY_BASE64" | base64 --decode > TMessagesProj/config/release.keystore
+            for key in RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+              printf "ORG_GRADLE_PROJECT_%s=%s\n" "$key" "${!key}" >> "$GITHUB_ENV"
+            done
+          fi
 
       - name: Check Gradle
         run: |
           chmod +x gradlew
           ./gradlew --version
-          ./gradlew :TMessagesProj_App:tasks --all
+
 
       - name: Build Ethiogram APK
         run: |
-          ./gradlew :TMessagesProj_App:assembleDebug \
+          ./gradlew :TMessagesProj_App:assembleAfatDebug \
             --build-cache \
             --stacktrace
 
