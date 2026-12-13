@@ -1,0 +1,62 @@
+name: Ethiogram Dependency Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dependency-audit:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    env:
+      TELEGRAM_API_ID: '1'
+      TELEGRAM_API_HASH: '00000000000000000000000000000000'
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Verify required submodules
+        run: |
+          git submodule status --recursive
+          test -d TMessagesProj_Modules/media/build-logic-settings
+          test -d TMessagesProj_Modules/jlatexmath/jlatexmath
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android tools
+        run: |
+          sdkmanager "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+
+      - name: Prepare project
+        run: |
+          chmod +x gradlew
+          test -f google-services.json
+          cp google-services.json TMessagesProj_App/google-services.json
+          ./gradlew help --no-daemon
+
+      - name: Submit Gradle dependencies
+        uses: gradle/actions/dependency-submission@v4
+        with:
+          cache-disabled: true
+          dependency-graph: generate-and-submit
+          additional-arguments: --no-configuration-cache --stacktrace
