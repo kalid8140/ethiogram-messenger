@@ -1,0 +1,30 @@
+// ETHIOGRAM V5.4 - Build and test security patches
+
+def bcVersions = [
+    'org.bouncycastle:bcprov-jdk18on:1.85',
+    'org.bouncycastle:bcpkix-jdk18on:1.85',
+    'org.bouncycastle:bcutil-jdk18on:1.85'
+]
+
+gradle.beforeProject { p ->
+
+    p.buildscript.configurations.configureEach { cfg ->
+        if (cfg.name == 'classpath') {
+            cfg.resolutionStrategy.force(*bcVersions)
+        }
+    }
+
+    p.configurations.configureEach { cfg ->
+
+        def name = cfg.name.toLowerCase()
+        def buildName = p.rootProject.projectDir.name
+
+        if (
+            cfg.name == 'androidLintTool' ||
+            name.contains('unittest') ||
+            buildName in ['buildSrc', 'build-logic', 'build-logic-settings']
+        ) {
+            cfg.resolutionStrategy.force(*bcVersions)
+        }
+    }
+}

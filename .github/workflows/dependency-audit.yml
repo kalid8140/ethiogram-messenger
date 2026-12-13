@@ -47,6 +47,11 @@ jobs:
             "ndk;27.2.12479018" \
             "cmake;3.22.1"
 
+      - name: Apply build security patches
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp gradle/security-patches.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/ethiogram-security.gradle"
+
       - name: Prepare project
         run: |
           chmod +x gradlew
