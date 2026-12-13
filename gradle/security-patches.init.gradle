@@ -29,3 +29,45 @@ gradle.beforeProject { p ->
         }
     }
 }
+
+
+// HIGH SECURITY PATCH
+gradle.beforeProject { p ->
+
+    def patchDependencies = { cfg ->
+        cfg.resolutionStrategy.eachDependency { details ->
+
+            def r = details.requested
+
+            if (r.group == 'com.google.guava' &&
+                r.name == 'guava') {
+
+                if (r.version?.endsWith('-android')) {
+                    details.useVersion('33.7.2-android')
+                } else if (r.version?.endsWith('-jre')) {
+                    details.useVersion('33.7.2-jre')
+                }
+            }
+
+            if (r.group == 'org.bitbucket.b_c' &&
+                r.name == 'jose4j' &&
+                r.version == '0.9.5') {
+                details.useVersion('0.9.6')
+            }
+
+            if (r.group == 'org.jdom' &&
+                r.name == 'jdom2' &&
+                r.version == '2.0.6') {
+                details.useVersion('2.0.6.1')
+            }
+        }
+    }
+
+    p.buildscript.configurations.configureEach {
+        cfg -> patchDependencies(cfg)
+    }
+
+    p.configurations.configureEach {
+        cfg -> patchDependencies(cfg)
+    }
+}
