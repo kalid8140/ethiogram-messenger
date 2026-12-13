@@ -98,6 +98,8 @@ jobs:
 
       - name: Check Gradle
         run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp gradle/security-patches.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/ethiogram-security.gradle"
           chmod +x gradlew
           ./gradlew --version
 
