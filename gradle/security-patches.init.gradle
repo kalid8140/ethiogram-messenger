@@ -106,3 +106,39 @@ gradle.beforeProject { p ->
         }
     }
 }
+
+
+// MEDIUM SECURITY PATCH
+
+def mediumPatches = [
+    'org.apache.commons:commons-lang3:3.16.0': '3.18.0',
+    'org.apache.commons:commons-compress:1.21': '1.27.1',
+    'com.squareup.okio:okio:2.10.0': '3.4.0',
+    'com.google.android.gms:play-services-basement:18.0.0': '18.0.2',
+    'org.apache.httpcomponents:httpclient:4.5.6': '4.5.14'
+]
+
+gradle.beforeProject { p ->
+
+    def applyMediumPatches = { cfg ->
+
+        cfg.resolutionStrategy.eachDependency { details ->
+
+            def r = details.requested
+            def key = "${r.group}:${r.name}:${r.version}".toString()
+
+            if (mediumPatches.containsKey(key)) {
+                details.useVersion(mediumPatches[key])
+                details.because('ETHIOGRAM V5.4 security remediation')
+            }
+        }
+    }
+
+    p.buildscript.configurations.configureEach {
+        cfg -> applyMediumPatches(cfg)
+    }
+
+    p.configurations.configureEach {
+        cfg -> applyMediumPatches(cfg)
+    }
+}
