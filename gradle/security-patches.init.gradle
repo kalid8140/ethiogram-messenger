@@ -22,6 +22,7 @@ gradle.beforeProject { p ->
         if (
             cfg.name == 'androidLintTool' ||
             name.contains('unittest') ||
+            p.name == 'test-utils-robolectric' ||
             buildName in ['buildSrc', 'build-logic', 'build-logic-settings']
         ) {
             cfg.resolutionStrategy.force(*bcVersions)
