@@ -54,6 +54,14 @@ jobs:
           cp google-services.json TMessagesProj_App/google-services.json
           ./gradlew help --no-daemon
 
+      - name: Inspect build dependencies
+        run: |
+          ./gradlew :buildEnvironment --no-daemon --console=plain
+
+      - name: Inspect Android release dependencies
+        run: |
+          ./gradlew :TMessagesProj_App:dependencies --configuration afatReleaseRuntimeClasspath --no-daemon --console=plain
+
       - name: Submit Gradle dependencies
         uses: gradle/actions/dependency-submission@v4
         with:
