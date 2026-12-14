@@ -7234,6 +7234,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+
+        // ETHIOGRAM CONFIG CONNECTION
+        org.telegram.messenger.EthiogramConfig.refreshIfNeeded();
+
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
