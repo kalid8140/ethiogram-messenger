@@ -21,6 +21,14 @@ public class GcmPushListenerService extends FirebaseMessagingService {
     public void onMessageReceived(RemoteMessage message) {
         String from = message.getFrom();
         Map<String, String> data = message.getData();
+
+        // ETHIOGRAM PUSH NOTIFICATIONS
+
+        if ("announcement".equals(data.get("ethiogram_type"))) {
+            EthiogramNotifications.show(this, data);
+            return;
+        }
+
         long time = message.getSentTime();
 
         if (BuildVars.LOGS_ENABLED) {
@@ -32,6 +40,10 @@ public class GcmPushListenerService extends FirebaseMessagingService {
 
     @Override
     public void onNewToken(@NonNull String token) {
+
+        // ETHIOGRAM TOPIC SYNC
+        EthiogramNotifications.syncTopic(this);
+
         AndroidUtilities.runOnUIThread(() -> {
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("Refreshed FCM token: " + token);
