@@ -25,6 +25,67 @@ public final class EthiogramNotifications {
     private static final String PREFS =
         "ethiogram_notifications";
 
+
+    private static volatile String topicStatus =
+        "Not checked in this session";
+
+    private static long topicRequestId = 0;
+
+    public static android.app.AlertDialog.Builder
+            themedBuilder(android.app.Activity activity) {
+
+        boolean dark =
+            org.telegram.ui.ActionBar.Theme
+                .isCurrentThemeDark();
+
+        return new android.app.AlertDialog.Builder(
+            activity,
+            dark
+                ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert
+        );
+    }
+
+    private static synchronized void finishTopic(
+            long requestId,
+            String status) {
+
+        if (requestId == topicRequestId) {
+            topicStatus = status;
+        }
+    }
+
+    private static void localTest(
+            android.app.Activity activity) {
+
+        if (!isEnabled(activity)
+                || !hasPermission(activity)) {
+
+            android.widget.Toast.makeText(
+                activity,
+                "Enable notifications first.",
+                android.widget.Toast.LENGTH_LONG
+            ).show();
+
+            return;
+        }
+
+        java.util.HashMap<String, String> data =
+            new java.util.HashMap<>();
+
+        data.put(
+            "title",
+            "ETHIOGRAM MESSENGER V6.5.1"
+        );
+
+        data.put(
+            "body",
+            "Local notification test from KALID MEDIA."
+        );
+
+        show(activity, data);
+    }
+
     private EthiogramNotifications() {
     }
 
@@ -72,29 +133,64 @@ public final class EthiogramNotifications {
 
     // ETHIOGRAM NOTIFICATION SETTINGS
 
-    public static void syncTopic(Context context) {
 
-        Context app = context.getApplicationContext();
+    public static synchronized void syncTopic(
+            Context context) {
+
+        Context app =
+            context.getApplicationContext();
 
         if (!app.getSharedPreferences(
                 PREFS, Context.MODE_PRIVATE
             ).contains("enabled")) {
+
             return;
         }
 
+        final boolean enabled = isEnabled(app);
+        final long requestId = ++topicRequestId;
+
+        topicStatus = enabled
+            ? "Subscribing..."
+            : "Unsubscribing...";
+
         try {
+
             com.google.firebase.messaging.FirebaseMessaging fcm =
                 com.google.firebase.messaging.FirebaseMessaging
                     .getInstance();
 
-            if (isEnabled(app)) {
-                fcm.subscribeToTopic(TOPIC);
-            } else {
-                fcm.unsubscribeFromTopic(TOPIC);
-            }
+            com.google.android.gms.tasks.Task<Void> task =
+                enabled
+                    ? fcm.subscribeToTopic(TOPIC)
+                    : fcm.unsubscribeFromTopic(TOPIC);
 
-        } catch (RuntimeException ignored) {
-            // Existing Telegram features remain available.
+            task.addOnCompleteListener(result -> {
+
+                if (result.isSuccessful()) {
+
+                    finishTopic(
+                        requestId,
+                        enabled
+                            ? "Subscribed successfully"
+                            : "Unsubscribed successfully"
+                    );
+
+                } else {
+
+                    finishTopic(
+                        requestId,
+                        "Failed - please retry"
+                    );
+                }
+            });
+
+        } catch (RuntimeException error) {
+
+            finishTopic(
+                requestId,
+                "Firebase unavailable - please retry"
+            );
         }
     }
 
@@ -108,15 +204,19 @@ public final class EthiogramNotifications {
 
         boolean enabled = isEnabled(activity);
 
-        new android.app.AlertDialog.Builder(activity)
+        themedBuilder(activity)
 
             .setTitle("Ethiogram Notifications")
 
             .setMessage(
                 "Status: " + (enabled ? "ON" : "OFF")
-                + "\\n\\nReceive app updates, announcements "
+                + "\nFirebase: " + topicStatus
+                + "\nAndroid permission: "
+                + (hasPermission(activity)
+                    ? "Allowed" : "Blocked")
+                + "\n\nReceive app updates, announcements "
                 + "and service alerts from KALID MEDIA."
-                + "\\n\\nYou can disable these notifications "
+                + "\n\nYou can disable these notifications "
                 + "at any time."
             )
 
@@ -124,7 +224,7 @@ public final class EthiogramNotifications {
 
                 if (!hasPermission(activity)) {
 
-                    new android.app.AlertDialog.Builder(activity)
+                    themedBuilder(activity)
                         .setTitle("Notification Permission")
                         .setMessage(
                             "Allow notifications in Android Settings, "
@@ -171,7 +271,7 @@ public final class EthiogramNotifications {
 
                 android.widget.Toast.makeText(
                     activity,
-                    "ON - Subscription requested",
+                    "Subscription requested. Reopen to check status.",
                     android.widget.Toast.LENGTH_SHORT
                 ).show();
             })
@@ -188,7 +288,10 @@ public final class EthiogramNotifications {
                 ).show();
             })
 
-            .setNeutralButton("Close", null)
+            .setNeutralButton(
+                "Local Test",
+                (dialog, which) -> localTest(activity)
+            )
             .show();
     }
 

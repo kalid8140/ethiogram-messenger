@@ -989,7 +989,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case 26: {
                 AlertDialog.Builder about = new AlertDialog.Builder(getParentActivity());
                 about.setTitle("ETHIOGRAM MESSENGER");
-                about.setMessage(getString(R.string.EthiogramSlogan) + "\n\n" + getString(R.string.EthiogramDeveloper) + "\n\n" + getVersionName() + "\n\n" + getString(R.string.EthiogramDisclosure));
+                about.setMessage(getString(R.string.EthiogramSlogan) + "\n\n" + getString(R.string.EthiogramRelease) + "\n\n" + getString(R.string.EthiogramDeveloper) + "\n\n" + getVersionName() + "\n\n" + getString(R.string.EthiogramDisclosure));
                 about.setPositiveButton("OK", null);
                 showDialog(about.create());
                 break;

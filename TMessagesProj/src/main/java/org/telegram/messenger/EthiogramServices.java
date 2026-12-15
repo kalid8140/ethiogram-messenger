@@ -25,7 +25,7 @@ public final class EthiogramServices {
         JSONObject cached =
             EthiogramConfig.getCachedConfig();
 
-        AlertDialog dialog = new AlertDialog.Builder(activity)
+        AlertDialog dialog = EthiogramNotifications.themedBuilder(activity)
             .setTitle("Ethiogram Services")
             .setMessage(
                 cached == null
