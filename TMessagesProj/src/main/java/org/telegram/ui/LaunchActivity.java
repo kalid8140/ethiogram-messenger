@@ -7237,6 +7237,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
         // ETHIOGRAM CONFIG CONNECTION
         org.telegram.messenger.EthiogramConfig.refreshIfNeeded();
+        org.telegram.messenger.EthiogramAnalytics.refreshIfNeeded(this);
+
 
         WidgetMedia.onAppPaused(false);
         isResumed = true;

@@ -275,6 +275,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     } else {
                         finishFragment();
                     }
+
+                } else if (id == 302) {
+                    org.telegram.messenger.EthiogramAnalytics.showSettings(getParentActivity());
                 } else if (id == 301) {
                     org.telegram.messenger.EthiogramNotifications.showSettings(getParentActivity());
                 } else if (id == 300) {
@@ -314,6 +317,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         otherItem = menu.addItem(1, R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
+
+
+        // ETHIOGRAM ANALYTICS MENU
+        otherItem.addSubItem(
+            302,
+            android.R.drawable.ic_dialog_info,
+            "Ethiogram Analytics"
+        );
 
         // ETHIOGRAM NOTIFICATION MENU
         otherItem.addSubItem(
