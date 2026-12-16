@@ -81,6 +81,10 @@ public final class EthiogramThemingActivity extends BaseFragment {
                 R.drawable.settings_chat, NAMES[i], SUBTITLES[i]));
         }
         items.add(UItem.asShadow(null));
+        items.add(UItem.asHeader("Online Theme Store"));
+        items.add(SettingsActivity.SettingCell.Factory.of(203, 0xFF7C3AED, 0xFF2563EB,
+            R.drawable.settings_features, "Download Themes", "Browse free online themes"));
+        items.add(UItem.asShadow(null));
         items.add(UItem.asHeader("Customize"));
         items.add(SettingsActivity.SettingCell.Factory.of(200, 0xFF7C3AED, 0xFF2563EB,
             R.drawable.settings_chat, "Create Custom Theme", "Open the native theme editor"));
@@ -113,6 +117,8 @@ public final class EthiogramThemingActivity extends BaseFragment {
                 Theme.switchThemeWithReveal(original, false, Theme.DEFALT_THEME_ACCENT_ID, null);
             });
             showDialog(dialog.create());
+        } else if (item.id == 203) {
+            presentFragment(new EthiogramThemeStoreActivity(currentAccount));
         } else if (item.id == 202) {
             openAppearance();
         }

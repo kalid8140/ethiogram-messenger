@@ -1050,7 +1050,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         private void fillEthiogramItems(ArrayList<UItem> items, UniversalAdapter adapter) {
             items.add(UItem.asHeader("Appearance"));
             row(items, 101, R.drawable.settings_chat, "Ethiogram Theming", "Seven local themes and custom editor");
-            row(items, 102, R.drawable.settings_features, "Download Themes", "Coming in V6.7.2");
+            row(items, 102, R.drawable.settings_features, "Download Themes", "Browse free online themes");
             row(items, 103, R.drawable.settings_chat, "Dark Mode", "Open appearance settings");
             row(items, 104, R.drawable.settings_language, "Language", null);
             items.add(UItem.asShadow(null));
@@ -1096,7 +1096,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     openSetting(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
                     break;
                 case 102:
-                    info("Download Themes", "The Ethiogram theme store is not available yet.");
+                    openSetting(new EthiogramThemeStoreActivity(currentAccount));
                     break;
                 case 104:
                     openSetting(new LanguageSelectActivity());
