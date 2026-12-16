@@ -106,7 +106,7 @@ jobs:
 
       - name: Build Ethiogram Release APK
         run: |
-          ./gradlew :TMessagesProj_App:assembleAfatRelease \
+          time ./gradlew :TMessagesProj_App:assembleAfatRelease \
             --no-build-cache \
             --stacktrace
 
@@ -118,6 +118,8 @@ jobs:
           test "${#apks[@]}" -gt 0
           for apk in "${apks[@]}"; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+            ls -lh "$apk"
+            sha256sum "$apk"
           done
 
       - name: Upload Ethiogram APK

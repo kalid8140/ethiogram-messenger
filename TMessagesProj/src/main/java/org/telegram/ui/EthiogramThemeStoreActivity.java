@@ -30,6 +30,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Set;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.UUID;
@@ -49,6 +51,8 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     private final ArrayList<Entry> visible = new ArrayList<>();
     private UniversalRecyclerView list;
     private boolean busy, destroyed, active;
+    private boolean refreshingCatalog, catalogStale;
+    private static volatile Set<String> cachedColorKeys;
     private String status = "Loading themes…", query = "";
     private int category;
     private int sortMode;
@@ -73,7 +77,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
         return result == 0 ? a.id.compareTo(b.id) : result;
     }
     private static final class Entry {
-        final String id, name, description, category;
+        final String id, name, description, category, searchText;
         final boolean featured;
         long downloadCount;
         final long trendingCount, createdAt;
@@ -82,6 +86,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
             name = row.getString("name");
             description = row.optString("description", "");
             category = row.getString("category");
+            searchText = (name + " " + description).toLowerCase(Locale.ROOT);
             featured = row.optBoolean("featured", false);
             downloadCount = Math.max(-1L, row.optLong("download_count", -1L));
             trendingCount = Math.max(-1L, row.optLong("trending_count", -1L));
@@ -141,14 +146,18 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader("Themes"));
         visible.clear();
-        ArrayList<Entry> ordered = new ArrayList<>(catalog);
-        if (!offline && sortMode != 0) ordered.sort(this::compareOnline);
-        for (Entry e : ordered) {
+        String search = query.toLowerCase(Locale.ROOT);
+        String selectedCategory = category >= 2 ? CATEGORIES[category].toLowerCase(Locale.ROOT) : null;
+        for (Entry e : catalog) {
             if (category == 1 && !e.featured) continue;
-            if (category >= 2 && !e.category.equals(CATEGORIES[category].toLowerCase(Locale.ROOT))) continue;
-            if (!(e.name + " " + e.description).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) continue;
+            if (selectedCategory != null && !e.category.equals(selectedCategory)) continue;
+            if (!e.searchText.contains(search)) continue;
             visible.add(e);
-            row(items, 100 + visible.size() - 1, e.name,
+        }
+        if (!offline && sortMode != 0) visible.sort(this::compareOnline);
+        for (int i = 0; i < visible.size(); i++) {
+            Entry e = visible.get(i);
+            row(items, 100 + i, e.name,
                     (e.featured ? "Featured · " : "") + e.category + (offline ? " · Saved · Tap to preview or delete" : " · " + downloadLabel(e.downloadCount) + (sortMode == 2 ? (e.trendingCount < 0 ? " · 7-day count unavailable" : String.format(Locale.getDefault(), " · %,d in 7 days", e.trendingCount)) : "") + " · Free"));
         }
         if (visible.isEmpty()) items.add(UItem.asHeader(busy ? "Loading…" : "No matching themes"));
@@ -157,9 +166,14 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     }
     private void update() { if (!destroyed && list != null) list.adapter.update(false); }
     private void onClick(UItem item, View view, int position, float x, float y) {
-        if (destroyed || getParentActivity() == null || busy) return;
+        if (destroyed || getParentActivity() == null) return;
+        // The local library need not wait for a slow public catalog request.
+        if (item.id == 4 && !offline && (!busy || refreshingCatalog)) {
+            presentFragment(new EthiogramThemeStoreActivity(currentAccount, true));
+            return;
+        }
+        if (busy) return;
         if (item.id == 1) refresh();
-        else if (item.id == 4 && !offline) presentFragment(new EthiogramThemeStoreActivity(currentAccount, true));
         else if (item.id == 5 && !offline) {
             new android.app.AlertDialog.Builder(getParentActivity())
                     .setTitle("Sort Themes").setSingleChoiceItems(SORT_MODES, sortMode, (d,w) -> { sortMode = w; d.dismiss(); update(); })
@@ -218,14 +232,19 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     }
     private static String sha256(byte[] data) throws Exception {
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(data);
-        StringBuilder result = new StringBuilder(64);
-        for (byte b : hash) result.append(String.format(Locale.ROOT, "%02x", b & 255));
-        return result.toString();
+        final String hex = "0123456789abcdef";
+        char[] result = new char[hash.length * 2];
+        for (int i = 0; i < hash.length; i++) {
+            int value = hash[i] & 255;
+            result[i * 2] = hex.charAt(value >>> 4);
+            result[i * 2 + 1] = hex.charAt(value & 15);
+        }
+        return new String(result);
     }
     private void refresh() {
         if (busy || destroyed) return;
         if (offline) { refreshSaved(); return; }
-        busy = true; status = "Loading themes…"; update();
+        busy = true; refreshingCatalog = true; status = "Loading themes…"; update();
         worker.execute(() -> {
             ArrayList<Entry> entries = new ArrayList<>();
             boolean success = false;
@@ -250,19 +269,43 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
             AndroidUtilities.runOnUIThread(() -> {
                 if (destroyed) return;
                 busy = false;
-                catalog.clear();
-                if (ok) catalog.addAll(entries);
-                status = ok ? catalog.size() + " published themes" : "Could not load themes. Tap to retry.";
+                refreshingCatalog = false;
+                if (ok) {
+                    catalog.clear();
+                    catalog.addAll(entries);
+                    catalogStale = false;
+                } else {
+                    catalogStale = true;
+                }
+                status = catalogStatus();
                 update();
             });
         });
     }
+    private String catalogStatus() {
+        if (!catalogStale) return catalog.size() + " published themes";
+        return catalog.isEmpty() ? "Could not load themes. Tap to retry." :
+                "Last loaded list (refresh failed). Tap to retry.";
+    }
+    private static Set<String> colorKeys(Context context) throws Exception {
+        Set<String> keys = cachedColorKeys;
+        if (keys != null) return keys;
+        synchronized (EthiogramThemeStoreActivity.class) {
+            if (cachedColorKeys == null) {
+                HashSet<String> loaded = new HashSet<>();
+                try (InputStream in = context.getAssets().open("ethiogram_online_color_keys.txt")) {
+                    for (String key : new String(bounded(in, MAX_FILE), StandardCharsets.UTF_8).split("\n")) loaded.add(key);
+                }
+                if (loaded.isEmpty()) throw new IllegalStateException("Missing color keys");
+                cachedColorKeys = Collections.unmodifiableSet(loaded);
+            }
+            return cachedColorKeys;
+        }
+    }
     private static void validate(Context context, byte[] raw) throws Exception {
         if (raw.length == 0 || raw.length > MAX_FILE) throw new IllegalArgumentException("Invalid theme size");
-        HashSet<String> keys = new HashSet<>(), seen = new HashSet<>();
-        try (InputStream in = context.getAssets().open("ethiogram_online_color_keys.txt")) {
-            for (String key : new String(bounded(in, MAX_FILE), StandardCharsets.UTF_8).split("\n")) keys.add(key);
-        }
+        Set<String> keys = colorKeys(context);
+        HashSet<String> seen = new HashSet<>();
         for (byte b : raw) if ((b & 255) > 127) throw new IllegalArgumentException("Non-ASCII theme");
         for (String line : new String(raw, StandardCharsets.US_ASCII).split("\n")) {
             if (!COLOR_LINE.matcher(line).matches()) throw new IllegalArgumentException("Invalid color line");
@@ -287,8 +330,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
                 try (InputStream in = connection.getInputStream()) { raw = bounded(in, MAX_FILE); }
                 String expected = connection.getHeaderField("X-Theme-SHA256");
                 if (expected == null || !sha256(raw).equalsIgnoreCase(expected)) throw new IllegalArgumentException("Theme checksum mismatch");
-                validate(context, raw);
-                saveRecord(context, entry, raw);
+                saveRecord(context, entry, raw); // validates before persistence
                 data = raw;
                 long reported = -1;
                 try {
@@ -305,7 +347,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
             AndroidUtilities.runOnUIThread(() -> {
                 if (destroyed) return;
                 busy = false;
-                status = catalog.size() + " published themes";
+                status = catalogStatus();
                 update();
                 if (!active || getParentActivity() == null) return;
                 if (verified == null) { showError("Could not download, validate or save this theme. Check storage or remove an old saved theme and retry."); return; }
