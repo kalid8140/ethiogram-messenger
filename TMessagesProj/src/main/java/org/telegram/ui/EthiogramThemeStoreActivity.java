@@ -1,6 +1,8 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.util.AtomicFile;
+import android.util.Base64;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -39,6 +41,8 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     private static final int MAX_FILE = 65536, MAX_CATALOG = 512 * 1024;
     private static final String[] CATEGORIES = {"All", "Featured", "Light", "Dark", "Colorful", "Ethiopian"};
     private static final Pattern COLOR_LINE = Pattern.compile("[A-Za-z_][A-Za-z0-9_]{0,127}=-?[0-9]{1,10}");
+    private static final int MAX_SAVED = 100, MAX_RECORD = 128 * 1024;
+    private final boolean offline;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ArrayList<Entry> catalog = new ArrayList<>();
     private final ArrayList<Entry> visible = new ArrayList<>();
@@ -59,14 +63,17 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
                     !category.matches("light|dark|colorful|ethiopian")) throw new IllegalArgumentException("Invalid metadata");
         }
     }
-    public EthiogramThemeStoreActivity(int account) { super(); setCurrentAccount(account); }
+    public EthiogramThemeStoreActivity(int account) { this(account, false); }
+    public EthiogramThemeStoreActivity(int account, boolean offline) {
+        super(); setCurrentAccount(account); this.offline = offline;
+    }
     @Override protected boolean useSimpleActionBar() { return true; }
     @Override public boolean isSupportEdgeToEdge() { return true; }
     @Override protected RecyclerListView getListViewForSimpleGlass() { return list; }
     @Override public View createView(Context context) {
         setHasOwnBackground(true);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        simpleActionBar.setTitle("Ethiogram Theme Store");
+        simpleActionBar.setTitle(offline ? "My Downloaded Themes" : "Ethiogram Theme Store");
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
@@ -95,8 +102,9 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
                 R.drawable.settings_chat, title, subtitle));
     }
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Free online themes"));
-        row(items, 1, "Refresh Themes", status);
+        items.add(UItem.asHeader(offline ? "Saved on this device" : "Free online themes"));
+        if (!offline) row(items, 4, "My Downloaded Themes", "Use saved themes without internet");
+        row(items, 1, offline ? "Refresh Library" : "Refresh Themes", status);
         row(items, 2, "Search Themes", query.isEmpty() ? "Search by name or description" : query);
         row(items, 3, "Category", CATEGORIES[category]);
         items.add(UItem.asShadow(null));
@@ -108,7 +116,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
             if (!(e.name + " " + e.description).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) continue;
             visible.add(e);
             row(items, 100 + visible.size() - 1, e.name,
-                    (e.featured ? "Featured · " : "") + e.category + " · Free · Tap to preview");
+                    (e.featured ? "Featured · " : "") + e.category + (offline ? " · Saved · Tap to preview or delete" : " · Free · Tap to preview"));
         }
         if (visible.isEmpty()) items.add(UItem.asHeader(busy ? "Loading…" : "No matching themes"));
         items.add(UItem.asShadow(null));
@@ -118,6 +126,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (destroyed || getParentActivity() == null || busy) return;
         if (item.id == 1) refresh();
+        else if (item.id == 4 && !offline) presentFragment(new EthiogramThemeStoreActivity(currentAccount, true));
         else if (item.id == 2) {
             EditText input = new EditText(getParentActivity());
             input.setSingleLine(true);
@@ -134,11 +143,20 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
                     .setNegativeButton("Cancel", null).show();
         } else if (item.id >= 100 && item.id - 100 < visible.size()) {
             Entry entry = visible.get(item.id - 100);
+            if (offline) {
+                new android.app.AlertDialog.Builder(getParentActivity())
+                    .setTitle(entry.name)
+                    .setMessage("Preview this saved theme without internet, or remove its library copy.")
+                    .setPositiveButton("Preview", (d,w) -> openSaved(entry))
+                    .setNegativeButton("Cancel", null)
+                    .setNeutralButton("Delete", (d,w) -> confirmDelete(entry)).show();
+                return;
+            }
             AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
             dialog.setTitle(entry.name);
-            dialog.setMessage(entry.description.isEmpty() ? "Download this free color theme and open native preview?" : entry.description + "\n\nDownload and preview this free theme?");
+            dialog.setMessage(entry.description.isEmpty() ? "Download and save this free color theme on this device, then open native preview?" : entry.description + "\n\nDownload and save this free theme on this device, then preview?");
             dialog.setNegativeButton("Cancel", null);
-            dialog.setPositiveButton("Download & Preview", (d,w) -> download(entry));
+            dialog.setPositiveButton("Save & Preview", (d,w) -> download(entry));
             showDialog(dialog.create());
         }
     }
@@ -169,6 +187,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     }
     private void refresh() {
         if (busy || destroyed) return;
+        if (offline) { refreshSaved(); return; }
         busy = true; status = "Loading themes…"; update();
         worker.execute(() -> {
             ArrayList<Entry> entries = new ArrayList<>();
@@ -232,6 +251,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
                 String expected = connection.getHeaderField("X-Theme-SHA256");
                 if (expected == null || !sha256(raw).equalsIgnoreCase(expected)) throw new IllegalArgumentException("Theme checksum mismatch");
                 validate(context, raw);
+                saveRecord(context, entry, raw);
                 data = raw;
             } catch (Exception e) { FileLog.e(e); }
             finally { if (connection != null) connection.disconnect(); }
@@ -242,8 +262,123 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
                 status = catalog.size() + " published themes";
                 update();
                 if (!active || getParentActivity() == null) return;
-                if (verified == null) { showError("Could not download or validate this theme. Refresh the catalog and try again."); return; }
+                if (verified == null) { showError("Could not download, validate or save this theme. Check storage or remove an old saved theme and retry."); return; }
                 preview(context, entry, verified);
+            });
+        });
+    }
+    // App-private, device-local library. Only validated color data is persisted.
+    private static File library(Context context) throws Exception {
+        File dir = new File(context.getNoBackupFilesDir(), "ethiogram_saved_themes");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("Library unavailable");
+        return dir;
+    }
+    private static File recordFile(Context context, String id) throws Exception {
+        return new File(library(context), UUID.fromString(id).toString() + ".json");
+    }
+    private static File[] records(Context context) throws Exception {
+        File[] files = library(context).listFiles((dir, name) -> name.matches("[0-9a-f-]{36}\\.json"));
+        if (files == null || files.length > MAX_SAVED) throw new IllegalStateException("Invalid library size");
+        return files;
+    }
+    private static synchronized void saveRecord(Context context, Entry entry, byte[] raw) throws Exception {
+        validate(context, raw);
+        File file = recordFile(context, entry.id);
+        if (!file.exists() && records(context).length >= MAX_SAVED) throw new IllegalStateException("Library full");
+        JSONObject row = new JSONObject();
+        row.put("id", entry.id); row.put("name", entry.name);
+        row.put("description", entry.description); row.put("category", entry.category);
+        row.put("featured", entry.featured); row.put("sha256", sha256(raw));
+        row.put("colors", Base64.encodeToString(raw, Base64.NO_WRAP));
+        byte[] bytes = row.toString().getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > MAX_RECORD) throw new IllegalArgumentException("Record too large");
+        AtomicFile atomic = new AtomicFile(file);
+        FileOutputStream out = atomic.startWrite();
+        try { out.write(bytes); atomic.finishWrite(out); }
+        catch (Exception e) { atomic.failWrite(out); throw e; }
+    }
+    private static final class Saved {
+        final Entry entry; final byte[] colors;
+        Saved(Entry entry, byte[] colors) { this.entry = entry; this.colors = colors; }
+    }
+    private static synchronized Saved readRecord(Context context, File file) throws Exception {
+        byte[] bytes;
+        try (InputStream in = new AtomicFile(file).openRead()) { bytes = bounded(in, MAX_RECORD); }
+        JSONObject row = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+        Entry entry = new Entry(row);
+        if (!file.getName().equals(entry.id + ".json")) throw new IllegalArgumentException("Record ID mismatch");
+        byte[] colors = Base64.decode(row.getString("colors"), Base64.NO_WRAP);
+        if (!sha256(colors).equalsIgnoreCase(row.getString("sha256"))) throw new IllegalArgumentException("Saved checksum mismatch");
+        validate(context, colors);
+        return new Saved(entry, colors);
+    }
+    private void refreshSaved() {
+        if (getParentActivity() == null) return;
+        Context context = getParentActivity().getApplicationContext();
+        busy = true; status = "Loading saved themes…"; update();
+        worker.execute(() -> {
+            ArrayList<Entry> entries = new ArrayList<>();
+            int invalid = 0; boolean ok = true;
+            try {
+                for (File file : records(context)) {
+                    try { entries.add(readRecord(context, file).entry); }
+                    catch (Exception e) { invalid++; FileLog.e(e); }
+                }
+                entries.sort((a,b) -> a.name.compareToIgnoreCase(b.name));
+            } catch (Exception e) { ok = false; FileLog.e(e); }
+            final String result = ok ? entries.size() + " saved themes" + (invalid > 0 ? " · Invalid records skipped: " + invalid : "") : "Could not read library";
+            AndroidUtilities.runOnUIThread(() -> {
+                if (destroyed) return;
+                busy = false; catalog.clear(); catalog.addAll(entries); status = result; update();
+            });
+        });
+    }
+    private void openSaved(Entry entry) {
+        if (busy || destroyed || getParentActivity() == null) return;
+        Context context = getParentActivity().getApplicationContext();
+        busy = true; update();
+        worker.execute(() -> {
+            Saved saved = null;
+            try { saved = readRecord(context, recordFile(context, entry.id)); }
+            catch (Exception e) { FileLog.e(e); }
+            final Saved result = saved;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (destroyed) return;
+                busy = false; update();
+                if (!active || getParentActivity() == null) return;
+                if (result == null) showError("Saved theme is missing or invalid.");
+                else preview(context, result.entry, result.colors);
+            });
+        });
+    }
+    private void confirmDelete(Entry entry) {
+        if (busy || destroyed || getParentActivity() == null) return;
+        AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
+        dialog.setTitle("Delete saved theme?");
+        dialog.setMessage("Remove the library copy of " + entry.name + "? This does not reset your current theme.");
+        dialog.setNegativeButton("Cancel", null);
+        dialog.setPositiveButton("Delete", (d,w) -> deleteSaved(entry));
+        showDialog(dialog.create());
+    }
+    private void deleteSaved(Entry entry) {
+        if (busy || destroyed || getParentActivity() == null) return;
+        Context context = getParentActivity().getApplicationContext();
+        busy = true; update();
+        worker.execute(() -> {
+            boolean ok = false;
+            try {
+                synchronized (EthiogramThemeStoreActivity.class) {
+                    File file = recordFile(context, entry.id);
+                    new AtomicFile(file).delete();
+                    ok = !file.exists();
+                }
+            } catch (Exception e) { FileLog.e(e); }
+            final boolean deleted = ok;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (destroyed) return;
+                busy = false;
+                if (!deleted) showError("Could not delete saved theme.");
+                refresh();
             });
         });
     }
