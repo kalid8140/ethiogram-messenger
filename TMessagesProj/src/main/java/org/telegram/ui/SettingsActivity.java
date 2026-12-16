@@ -1049,7 +1049,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         private void fillEthiogramItems(ArrayList<UItem> items, UniversalAdapter adapter) {
             items.add(UItem.asHeader("Appearance"));
-            row(items, 101, R.drawable.settings_chat, "Ethiogram Theming", "Built-in chat appearance");
+            row(items, 101, R.drawable.settings_chat, "Ethiogram Theming", "Seven local themes and custom editor");
             row(items, 102, R.drawable.settings_features, "Download Themes", "Coming in V6.7.2");
             row(items, 103, R.drawable.settings_chat, "Dark Mode", "Open appearance settings");
             row(items, 104, R.drawable.settings_language, "Language", null);
@@ -1090,6 +1090,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             if (activity == null) return;
             switch (item.id) {
                 case 101:
+                    openSetting(new EthiogramThemingActivity(currentAccount));
+                    break;
                 case 103:
                     openSetting(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
                     break;
