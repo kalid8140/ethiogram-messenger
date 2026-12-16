@@ -276,12 +276,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                         finishFragment();
                     }
 
-                } else if (id == 302) {
-                    org.telegram.messenger.EthiogramAnalytics.showSettings(getParentActivity());
-                } else if (id == 301) {
-                    org.telegram.messenger.EthiogramNotifications.showSettings(getParentActivity());
-                } else if (id == 300) {
-                    org.telegram.messenger.EthiogramServices.show(getParentActivity());
                 } else if (id == 2) {
                     presentSettingFragment(new LogoutActivity());
                 }
@@ -317,28 +311,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         otherItem = menu.addItem(1, R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
-
-
-        // ETHIOGRAM ANALYTICS MENU
-        otherItem.addSubItem(
-            302,
-            android.R.drawable.ic_dialog_info,
-            "Ethiogram Analytics"
-        );
-
-        // ETHIOGRAM NOTIFICATION MENU
-        otherItem.addSubItem(
-            301,
-            android.R.drawable.ic_dialog_info,
-            "Ethiogram Notifications"
-        );
-
-        // ETHIOGRAM SERVICES MENU
-        otherItem.addSubItem(
-            300,
-            android.R.drawable.ic_dialog_info,
-            "Ethiogram Services"
-        );
 
 
         search = new ProfileActivity.SearchAdapter(this, context) {
@@ -751,6 +723,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         items.add(UItem.asCustomShadow(topView, 200 - 12));
+        items.add(SettingCell.Factory.of(27, 0xFF7C3AED, 0xFF2563EB,
+            R.drawable.settings_features, "Ethiogram Settings", "Themes, services and support"));
+        items.add(UItem.asShadow(null));
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -870,8 +845,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
         items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
 
-        items.add(UItem.asShadow(null));
-        items.add(SettingCell.Factory.of(26, 0xFF7C3AED, 0xFF2563EB, R.drawable.settings_features, getString(R.string.EthiogramAbout)));
 
         if (BuildVars.DEBUG_VERSION && (BuildVars.LOGS_ENABLED || BuildVars.DEBUG_PRIVATE_VERSION)) {
             items.add(UItem.asShadow(null));
@@ -997,14 +970,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 Browser.openUrl(getParentActivity(), LocaleController.getString(R.string.PrivacyPolicyUrl));
                 break;
 
-            case 26: {
-                AlertDialog.Builder about = new AlertDialog.Builder(getParentActivity());
-                about.setTitle("ETHIOGRAM MESSENGER");
-                about.setMessage(getString(R.string.EthiogramSlogan) + "\n\n" + getString(R.string.EthiogramRelease) + "\n\n" + getString(R.string.EthiogramDeveloper) + "\n\n" + getVersionName() + "\n\n" + getString(R.string.EthiogramDisclosure));
-                about.setPositiveButton("OK", null);
-                showDialog(about.create());
+            case 27:
+                presentSettingFragment(new EthiogramSettingsFragment(currentAccount, getVersionName()));
                 break;
-            }
             case 20:
                 ProfileActivity.sendLogs(getParentActivity(), false);
                 break;
@@ -1021,6 +989,145 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     Browser.openUrl(getContext(), LocaleController.getString(R.string.TelegramFeaturesUrl));
                 }
                 break;
+            }
+        }
+    }
+
+    /** Native Ethiogram settings page. No new permissions or network endpoints. */
+    private static final class EthiogramSettingsFragment extends BaseFragment {
+        private UniversalRecyclerView settingsList;
+        private final String versionName;
+
+        EthiogramSettingsFragment(int account, String versionName) {
+            super();
+            setCurrentAccount(account);
+            this.versionName = versionName;
+        }
+
+        @Override
+        protected boolean useSimpleActionBar() {
+            return true;
+        }
+
+        @Override
+        public View createView(Context context) {
+            setHasOwnBackground(true);
+            simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+            simpleActionBar.setTitle("Ethiogram Settings");
+            simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+                @Override
+                public void onItemClick(int id) {
+                    if (id == -1) finishFragment();
+                }
+            });
+
+            FrameLayout root = new FrameLayout(context);
+            settingsList = new UniversalRecyclerView(this, this::fillEthiogramItems,
+                this::onEthiogramClick, (item, view, position, x, y) -> false);
+            settingsList.adapter.setApplyBackground(false);
+            settingsList.setSections();
+            settingsList.setSectionsDrawBackground(true);
+            settingsList.setClipToPadding(false);
+            root.addView(settingsList, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            fragmentView = root;
+            return fragmentView;
+        }
+
+        @Override
+        protected RecyclerListView getListViewForSimpleGlass() {
+            return settingsList;
+        }
+
+        @Override
+        public boolean isSupportEdgeToEdge() {
+            return true;
+        }
+
+        private void row(ArrayList<UItem> items, int id, int icon, String title, String subtitle) {
+            items.add(SettingCell.Factory.of(id, 0xFF7C3AED, 0xFF2563EB, icon, title, subtitle));
+        }
+
+        private void fillEthiogramItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+            items.add(UItem.asHeader("Appearance"));
+            row(items, 101, R.drawable.settings_chat, "Ethiogram Theming", "Built-in chat appearance");
+            row(items, 102, R.drawable.settings_features, "Download Themes", "Coming in V6.7.2");
+            row(items, 103, R.drawable.settings_chat, "Dark Mode", "Open appearance settings");
+            row(items, 104, R.drawable.settings_language, "Language", null);
+            items.add(UItem.asShadow(null));
+            items.add(UItem.asHeader("Ethiogram Services"));
+            row(items, 105, R.drawable.settings_features, "Ethiogram Services", "Announcements and updates");
+            row(items, 106, R.drawable.settings_sounds, "Ethiogram Notifications", null);
+            row(items, 107, R.drawable.settings_data, "Ethiogram Analytics", "Optional usage statistics");
+            items.add(UItem.asShadow(null));
+            items.add(UItem.asHeader("Support"));
+            row(items, 108, R.drawable.settings_ask, "Support Group", "Not configured yet");
+            row(items, 109, R.drawable.settings_ask, "Support Bot", "Not configured yet");
+            row(items, 110, R.drawable.settings_features, "Official Channel", "Not configured yet");
+            items.add(UItem.asShadow(null));
+            items.add(UItem.asHeader("Information"));
+            row(items, 111, R.drawable.settings_features, "Check for Updates", "Open Ethiogram Services");
+            row(items, 112, R.drawable.settings_policy, "Privacy Policy", "Ethiogram policy not published yet");
+            row(items, 113, R.drawable.settings_features, "About Ethiogram", "Developed by KALID MEDIA");
+            items.add(UItem.asShadow(null));
+        }
+
+        private void openSetting(BaseFragment page) {
+            page.setCurrentAccount(currentAccount);
+            presentFragment(page);
+        }
+
+        private void info(String title, String message) {
+            if (getParentActivity() == null) return;
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+            builder.setTitle(title);
+            builder.setMessage(message);
+            builder.setPositiveButton("OK", null);
+            showDialog(builder.create());
+        }
+
+        private void onEthiogramClick(UItem item, View view, int position, float x, float y) {
+            Activity activity = getParentActivity();
+            if (activity == null) return;
+            switch (item.id) {
+                case 101:
+                case 103:
+                    openSetting(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                    break;
+                case 102:
+                    info("Download Themes", "The Ethiogram theme store is not available yet.");
+                    break;
+                case 104:
+                    openSetting(new LanguageSelectActivity());
+                    break;
+                case 105:
+                case 111:
+                    org.telegram.messenger.EthiogramServices.show(activity);
+                    break;
+                case 106:
+                    org.telegram.messenger.EthiogramNotifications.showSettings(activity);
+                    break;
+                case 107:
+                    org.telegram.messenger.EthiogramAnalytics.showSettings(activity);
+                    break;
+                case 108:
+                    info("Support Group", "The Ethiogram support group link has not been configured.");
+                    break;
+                case 109:
+                    info("Support Bot", "The Ethiogram support bot link has not been configured.");
+                    break;
+                case 110:
+                    info("Official Channel", "The Ethiogram official channel link has not been configured.");
+                    break;
+                case 112:
+                    info("Privacy Policy", "The Ethiogram privacy policy has not been published yet. Analytics is optional and can be disabled in Ethiogram Analytics.");
+                    break;
+                case 113:
+                    info("ETHIOGRAM MESSENGER", getString(R.string.EthiogramSlogan)
+                        + "\n\n" + getString(R.string.EthiogramRelease)
+                        + "\n\n" + getString(R.string.EthiogramDeveloper)
+                        + "\n\n" + (versionName == null ? "" : versionName)
+                        + "\n\n" + getString(R.string.EthiogramDisclosure));
+                    break;
             }
         }
     }
