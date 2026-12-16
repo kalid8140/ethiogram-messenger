@@ -53,12 +53,14 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     private static final class Entry {
         final String id, name, description, category;
         final boolean featured;
+        long downloadCount;
         Entry(JSONObject row) throws Exception {
             id = UUID.fromString(row.getString("id")).toString();
             name = row.getString("name");
             description = row.optString("description", "");
             category = row.getString("category");
             featured = row.optBoolean("featured", false);
+            downloadCount = Math.max(-1L, row.optLong("download_count", -1L));
             if (name.trim().isEmpty() || name.length() > 160 || description.length() > 1000 ||
                     !category.matches("light|dark|colorful|ethiopian")) throw new IllegalArgumentException("Invalid metadata");
         }
@@ -101,6 +103,9 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
         items.add(SettingsActivity.SettingCell.Factory.of(id, 0xFF7C3AED, 0xFF2563EB,
                 R.drawable.settings_chat, title, subtitle));
     }
+    private static String downloadLabel(long count) {
+        return count < 0 ? "Downloads unavailable" : String.format(Locale.getDefault(), "%,d downloads", count);
+    }
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(offline ? "Saved on this device" : "Free online themes"));
         if (!offline) row(items, 4, "My Downloaded Themes", "Use saved themes without internet");
@@ -116,7 +121,7 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
             if (!(e.name + " " + e.description).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) continue;
             visible.add(e);
             row(items, 100 + visible.size() - 1, e.name,
-                    (e.featured ? "Featured · " : "") + e.category + (offline ? " · Saved · Tap to preview or delete" : " · Free · Tap to preview"));
+                    (e.featured ? "Featured · " : "") + e.category + (offline ? " · Saved · Tap to preview or delete" : " · " + downloadLabel(e.downloadCount) + " · Free"));
         }
         if (visible.isEmpty()) items.add(UItem.asHeader(busy ? "Loading…" : "No matching themes"));
         items.add(UItem.asShadow(null));
@@ -253,6 +258,15 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
                 validate(context, raw);
                 saveRecord(context, entry, raw);
                 data = raw;
+                long reported = -1;
+                try {
+                    String header = connection.getHeaderField("X-Theme-Download-Count");
+                    if (header != null) reported = Long.parseLong(header);
+                } catch (NumberFormatException ignored) { }
+                final long serverCount = reported;
+                if (serverCount >= 0) AndroidUtilities.runOnUIThread(() -> {
+                    if (!destroyed) entry.downloadCount = Math.max(entry.downloadCount, serverCount);
+                });
             } catch (Exception e) { FileLog.e(e); }
             finally { if (connection != null) connection.disconnect(); }
             final byte[] verified = data;

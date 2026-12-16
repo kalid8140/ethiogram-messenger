@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
 
 public final class EthiogramAnalytics {
 
-    private static final String RELEASE = "V6.7.3";
+    private static final String RELEASE = "V6.7.4";
 
     private static final String ENDPOINT =
         "https://ethiogram-admin-dashboard.onrender.com"
