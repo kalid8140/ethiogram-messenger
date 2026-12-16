@@ -28,6 +28,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Locale;
@@ -50,10 +51,32 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
     private boolean busy, destroyed, active;
     private String status = "Loading themes…", query = "";
     private int category;
+    private int sortMode;
+    private static final String[] SORT_MODES = {"Default", "Most Popular", "Trending (7 days)", "Newest Added", "Featured First"};
+
+    private static long createdTime(JSONObject row) {
+        try { return OffsetDateTime.parse(row.optString("created_at", "")).toInstant().toEpochMilli(); }
+        catch (RuntimeException ignored) { return -1L; }
+    }
+
+    private int compareOnline(Entry a, Entry b) {
+        int result = 0;
+        switch (sortMode) {
+            case 1: result = Long.compare(b.downloadCount, a.downloadCount); break;
+            case 2: result = Long.compare(b.trendingCount, a.trendingCount); break;
+            case 3: result = Long.compare(b.createdAt, a.createdAt); break;
+            case 4: result = Boolean.compare(b.featured, a.featured); break;
+            default: return 0;
+        }
+        if (result == 0 && sortMode == 2) result = Long.compare(b.downloadCount, a.downloadCount);
+        if (result == 0) result = a.name.compareToIgnoreCase(b.name);
+        return result == 0 ? a.id.compareTo(b.id) : result;
+    }
     private static final class Entry {
         final String id, name, description, category;
         final boolean featured;
         long downloadCount;
+        final long trendingCount, createdAt;
         Entry(JSONObject row) throws Exception {
             id = UUID.fromString(row.getString("id")).toString();
             name = row.getString("name");
@@ -61,6 +84,8 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
             category = row.getString("category");
             featured = row.optBoolean("featured", false);
             downloadCount = Math.max(-1L, row.optLong("download_count", -1L));
+            trendingCount = Math.max(-1L, row.optLong("trending_count", -1L));
+            createdAt = createdTime(row);
             if (name.trim().isEmpty() || name.length() > 160 || description.length() > 1000 ||
                     !category.matches("light|dark|colorful|ethiopian")) throw new IllegalArgumentException("Invalid metadata");
         }
@@ -112,16 +137,19 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
         row(items, 1, offline ? "Refresh Library" : "Refresh Themes", status);
         row(items, 2, "Search Themes", query.isEmpty() ? "Search by name or description" : query);
         row(items, 3, "Category", CATEGORIES[category]);
+        if (!offline) row(items, 5, "Sort Themes", SORT_MODES[sortMode]);
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader("Themes"));
         visible.clear();
-        for (Entry e : catalog) {
+        ArrayList<Entry> ordered = new ArrayList<>(catalog);
+        if (!offline && sortMode != 0) ordered.sort(this::compareOnline);
+        for (Entry e : ordered) {
             if (category == 1 && !e.featured) continue;
             if (category >= 2 && !e.category.equals(CATEGORIES[category].toLowerCase(Locale.ROOT))) continue;
             if (!(e.name + " " + e.description).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) continue;
             visible.add(e);
             row(items, 100 + visible.size() - 1, e.name,
-                    (e.featured ? "Featured · " : "") + e.category + (offline ? " · Saved · Tap to preview or delete" : " · " + downloadLabel(e.downloadCount) + " · Free"));
+                    (e.featured ? "Featured · " : "") + e.category + (offline ? " · Saved · Tap to preview or delete" : " · " + downloadLabel(e.downloadCount) + (sortMode == 2 ? (e.trendingCount < 0 ? " · 7-day count unavailable" : String.format(Locale.getDefault(), " · %,d in 7 days", e.trendingCount)) : "") + " · Free"));
         }
         if (visible.isEmpty()) items.add(UItem.asHeader(busy ? "Loading…" : "No matching themes"));
         items.add(UItem.asShadow(null));
@@ -132,7 +160,11 @@ public final class EthiogramThemeStoreActivity extends BaseFragment {
         if (destroyed || getParentActivity() == null || busy) return;
         if (item.id == 1) refresh();
         else if (item.id == 4 && !offline) presentFragment(new EthiogramThemeStoreActivity(currentAccount, true));
-        else if (item.id == 2) {
+        else if (item.id == 5 && !offline) {
+            new android.app.AlertDialog.Builder(getParentActivity())
+                    .setTitle("Sort Themes").setSingleChoiceItems(SORT_MODES, sortMode, (d,w) -> { sortMode = w; d.dismiss(); update(); })
+                    .setNegativeButton("Cancel", null).show();
+        } else if (item.id == 2) {
             EditText input = new EditText(getParentActivity());
             input.setSingleLine(true);
             input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
