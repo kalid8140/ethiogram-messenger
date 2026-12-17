@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   dependency-audit:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/security/kotlin-v690'
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -57,19 +57,19 @@ jobs:
           chmod +x gradlew
           test -f google-services.json
           cp google-services.json TMessagesProj_App/google-services.json
-          ./gradlew help --no-daemon
+          ./gradlew help --no-daemon --no-build-cache
 
       - name: Inspect build dependencies
         run: |
-          ./gradlew :buildEnvironment --no-daemon --console=plain
+          ./gradlew :buildEnvironment --no-daemon --no-build-cache --console=plain
 
       - name: Inspect Android release dependencies
         run: |
-          ./gradlew :TMessagesProj_App:dependencies --configuration afatReleaseRuntimeClasspath --no-daemon --console=plain
+          ./gradlew :TMessagesProj_App:dependencies --configuration afatReleaseRuntimeClasspath --no-daemon --no-build-cache --console=plain
 
       - name: Submit Gradle dependencies
         uses: gradle/actions/dependency-submission@v4
         with:
           cache-disabled: true
-          dependency-graph: generate-and-submit
-          additional-arguments: --no-configuration-cache --stacktrace
+          dependency-graph: generate-and-upload
+          additional-arguments: --no-build-cache --no-configuration-cache --stacktrace
