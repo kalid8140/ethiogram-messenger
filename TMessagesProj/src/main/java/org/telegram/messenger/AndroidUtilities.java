@@ -4402,6 +4402,13 @@ public class AndroidUtilities {
             }
             if (realMimeType != null && realMimeType.equals("application/vnd.android.package-archive")) {
                 if (restrict) return true;
+                if (!ApplicationLoader.isStandaloneBuild()
+                        && !ApplicationLoader.isBetaBuild()) {
+                    android.widget.Toast.makeText(activity,
+                            LocaleController.getString(R.string.EthiogramApkInstallDisabled),
+                            android.widget.Toast.LENGTH_LONG).show();
+                    return true;
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ApplicationLoader.applicationContext.getPackageManager().canRequestPackageInstalls()) {
                     AlertsCreator.createApkRestrictedDialog(activity, resourcesProvider).show();
                     return true;

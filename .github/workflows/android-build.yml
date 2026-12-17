@@ -129,3 +129,29 @@ jobs:
           path: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Build Ethiogram Release AAB
+        run: |
+          time ./gradlew :TMessagesProj_App:bundleBundleAfatRelease \
+            --no-build-cache \
+            --stacktrace
+
+      - name: Verify AAB signature
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=(TMessagesProj_App/build/outputs/bundle/bundleAfatRelease/*.aab)
+          test "${#bundles[@]}" -gt 0
+          for aab in "${bundles[@]}"; do
+            jarsigner -verify "$aab"
+            ls -lh "$aab"
+            sha256sum "$aab"
+          done
+
+      - name: Upload Ethiogram AAB
+        uses: actions/upload-artifact@v6
+        with:
+          name: Ethiogram-Messenger-Release-AAB
+          path: TMessagesProj_App/build/outputs/bundle/bundleAfatRelease/*.aab
+          if-no-files-found: error
+          retention-days: 30

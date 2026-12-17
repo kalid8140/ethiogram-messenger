@@ -12180,4 +12180,5 @@
     <string name="EthiogramRelease">Ethiogram Release: V6.8.0</string>
     <string name="EthiogramDeveloper">Developer: KALID MEDIA</string>
     <string name="EthiogramDisclosure">An unofficial messaging app powered by Telegram API.</string>
+    <string name="EthiogramApkInstallDisabled">APK installation is not supported in this version.</string>
 </resources>

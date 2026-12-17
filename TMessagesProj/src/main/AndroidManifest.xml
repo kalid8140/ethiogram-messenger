@@ -93,9 +93,10 @@
 
     <application
         android:name="org.telegram.messenger.ApplicationLoader"
-        android:allowBackup="true"
-        android:restoreAnyVersion="true"
-        android:backupAgent=".BackupAgent"
+        android:allowBackup="false"
+        android:restoreAnyVersion="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/ethiogram_backup_rules"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:theme="@style/Theme.TMessages.Start"

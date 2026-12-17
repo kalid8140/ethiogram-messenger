@@ -141,12 +141,12 @@ android {
         }
     }
 
-    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+    defaultConfig.versionCode = Integer.parseInt(ETHIOGRAM_VERSION_CODE)
 
     defaultConfig {
         minSdk 23
         targetSdk 36
-        versionName APP_VERSION_NAME
+        versionName ETHIOGRAM_VERSION_NAME
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true
