@@ -142,3 +142,35 @@ gradle.beforeProject { p ->
         cfg -> applyMediumPatches(cfg)
     }
 }
+
+
+// V6.9.0 KOTLIN SECURITY PATCH
+gradle.beforeProject { p ->
+    def kotlinModules = [
+        'kotlin-gradle-plugin',
+        'kotlin-gradle-plugins-bom',
+        'compose-compiler-gradle-plugin'
+    ]
+
+    def patchKotlin = { cfg ->
+        cfg.resolutionStrategy.eachDependency { details ->
+            def r = details.requested
+
+            if (r.group == 'org.jetbrains.kotlin' &&
+                r.version == '2.2.10' &&
+                r.name in kotlinModules) {
+
+                details.useVersion('2.4.20')
+                details.because('Ethiogram V6.9.0 security remediation')
+            }
+        }
+    }
+
+    p.buildscript.configurations.configureEach {
+        cfg -> patchKotlin(cfg)
+    }
+
+    p.configurations.configureEach {
+        cfg -> patchKotlin(cfg)
+    }
+}
