@@ -1030,6 +1030,23 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             settingsList.setClipToPadding(false);
             root.addView(settingsList, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             fragmentView = root;
+
+            org.telegram.messenger.EthiogramConfig.fetch(
+                new org.telegram.messenger.EthiogramConfig.Callback() {
+                    @Override
+                    public void onSuccess(org.json.JSONObject config) {
+                        if (settingsList != null && getParentActivity() != null) {
+                            settingsList.adapter.update(true);
+                        }
+                    }
+
+                    @Override
+                    public void onError() {
+                        // Keep existing cached configuration.
+                    }
+                }
+            );
+
             return fragmentView;
         }
 
@@ -1047,6 +1064,55 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(SettingCell.Factory.of(id, 0xFF7C3AED, 0xFF2563EB, icon, title, subtitle));
         }
 
+        private String getSupportLink(String key) {
+            org.json.JSONObject config =
+                org.telegram.messenger.EthiogramConfig.getCachedConfig();
+
+            if (config == null || config.isNull(key)) return "";
+
+            String url = config.optString(key, "").trim();
+
+            try {
+                java.net.URI uri = new java.net.URI(url);
+
+                if (!"https".equalsIgnoreCase(uri.getScheme())
+                        || uri.getHost() == null
+                        || uri.getUserInfo() != null) return "";
+
+                if (key.equals("support_group_url")
+                        || key.equals("support_bot_url")
+                        || key.equals("official_channel_url")) {
+                    if (!"t.me".equalsIgnoreCase(uri.getHost())
+                            || uri.getPort() != -1
+                            || uri.getPath() == null
+                            || uri.getPath().length() <= 1) return "";
+                }
+
+                return url;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        private String linkSubtitle(String key) {
+            return getSupportLink(key).isEmpty()
+                ? "Not configured or unavailable"
+                : "Tap to open";
+        }
+
+        private void openSupportLink(String title, String key) {
+            String url = getSupportLink(key);
+
+            if (url.isEmpty()) {
+                info(title, "Link is not configured or temporarily unavailable.");
+                return;
+            }
+
+            if (getParentActivity() != null) {
+                Browser.openUrl(getParentActivity(), url);
+            }
+        }
+
         private void fillEthiogramItems(ArrayList<UItem> items, UniversalAdapter adapter) {
             items.add(UItem.asHeader("Appearance"));
             row(items, 101, R.drawable.settings_chat, "Ethiogram Theming", "Seven local themes and custom editor");
@@ -1060,13 +1126,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             row(items, 107, R.drawable.settings_data, "Ethiogram Analytics", "Optional usage statistics");
             items.add(UItem.asShadow(null));
             items.add(UItem.asHeader("Support"));
-            row(items, 108, R.drawable.settings_ask, "Support Group", "Not configured yet");
-            row(items, 109, R.drawable.settings_ask, "Support Bot", "Not configured yet");
-            row(items, 110, R.drawable.settings_features, "Official Channel", "Not configured yet");
+            row(items, 108, R.drawable.settings_ask, "Support Group", linkSubtitle("support_group_url"));
+            row(items, 109, R.drawable.settings_ask, "Support Bot", linkSubtitle("support_bot_url"));
+            row(items, 110, R.drawable.settings_features, "Official Channel", linkSubtitle("official_channel_url"));
             items.add(UItem.asShadow(null));
             items.add(UItem.asHeader("Information"));
             row(items, 111, R.drawable.settings_features, "Check for Updates", "Open Ethiogram Services");
-            row(items, 112, R.drawable.settings_policy, "Privacy Policy", "Ethiogram policy not published yet");
+            row(items, 112, R.drawable.settings_policy, "Privacy Policy", linkSubtitle("privacy_policy_url"));
+            row(items, 114, R.drawable.settings_policy, "Terms of Service", linkSubtitle("terms_of_service_url"));
             row(items, 113, R.drawable.settings_features, "About Ethiogram", "Developed by KALID MEDIA");
             items.add(UItem.asShadow(null));
         }
@@ -1112,16 +1179,19 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     org.telegram.messenger.EthiogramAnalytics.showSettings(activity);
                     break;
                 case 108:
-                    info("Support Group", "The Ethiogram support group link has not been configured.");
+                    openSupportLink("Support Group", "support_group_url");
                     break;
                 case 109:
-                    info("Support Bot", "The Ethiogram support bot link has not been configured.");
+                    openSupportLink("Support Bot", "support_bot_url");
                     break;
                 case 110:
-                    info("Official Channel", "The Ethiogram official channel link has not been configured.");
+                    openSupportLink("Official Channel", "official_channel_url");
                     break;
                 case 112:
-                    info("Privacy Policy", "The Ethiogram privacy policy has not been published yet. Analytics is optional and can be disabled in Ethiogram Analytics.");
+                    openSupportLink("Privacy Policy", "privacy_policy_url");
+                    break;
+                case 114:
+                    openSupportLink("Terms of Service", "terms_of_service_url");
                     break;
                 case 113:
                     info("ETHIOGRAM MESSENGER", getString(R.string.EthiogramSlogan)

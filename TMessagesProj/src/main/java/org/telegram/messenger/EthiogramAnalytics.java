@@ -28,7 +28,19 @@ import java.util.concurrent.Executors;
 
 public final class EthiogramAnalytics {
 
-    private static final String RELEASE = "V6.8.0";
+    private static String getRelease() {
+        try {
+            Context context = ApplicationLoader.applicationContext;
+            String version = context.getPackageManager()
+                .getPackageInfo(context.getPackageName(), 0)
+                .versionName;
+            if (version != null && !version.isEmpty()) {
+                return "V" + version;
+            }
+        } catch (Exception ignored) {
+        }
+        return "unknown";
+    }
 
     private static final String ENDPOINT =
         "https://ethiogram-admin-dashboard.onrender.com"
@@ -182,7 +194,7 @@ public final class EthiogramAnalytics {
 
         if ("sync".equals(action)) {
 
-            payload.put("version", RELEASE);
+            payload.put("version", getRelease());
             payload.put("language", language());
             payload.put("sdk", Build.VERSION.SDK_INT);
 
